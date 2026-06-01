@@ -1,3 +1,11 @@
+lliurex-rdesk (0.1.1) noble; urgency=medium
+
+  * Added client option 'reset-share-settings? to forget wayland screen share selection
+  * Updated README and translations
+  * Fixed local shell option
+
+ -- Luis Garcia Gisbert <luisgg@gmail.com>  Mon, 01 Jun 2026 11:45:31 +0200
+
 lliurex-rdesk (0.1.0) noble; urgency=medium
 
   * The "LliureX 5.05 anniversary" release
