@@ -50,7 +50,7 @@ main(){
 			a=""
 			TIMEOUT="1.5"
 			n=0
-			show_menu
+			show_menu 0
 			while [ "$a" != "0" ] ; do
 				if [ $n -eq 1 ] ; then
 					CHR=" "
@@ -98,7 +98,7 @@ main(){
 						;;
 					9)
 						echo "Use 'exit' command to return to RDesk console"
-						/bin/bash
+						/bin/bash --rcfile /usr/share/lliurex-rdesk-common/rdesk.bashrc
 						# bash --rcfile /tmp/bashrc 
 						;;
 					0)
@@ -215,11 +215,15 @@ main(){
 			if process_check "$RUSTDESK_PID" ; then
 			       die "Allow-access already running"
 			fi
+			reset_share_settings
 			runtime_close
 			$0 popup &
 			runtime_write "ALLOW_ACCESS" "$$"
 		        rustdesk
 			runtime_close
+			;;
+		reset-share-settings)
+			reset_share_settings
 			;;
 		*)
 			usage
@@ -231,7 +235,7 @@ main(){
 
 
 usage(){
-        die "Usage" "$(basename "$0") {enable | disable | local-console | info | popup | allow-access}" \
+        die "Usage" "$(basename "$0") {enable | disable | local-console | info | popup | allow-access | reset-share-settings}" \
             "       $(basename "$0") {socks-enable | socks-disable} [OPTIONS]" \
             "       $(basename "$0") remote-console {USER@REMOTE_IP}" \
             "       $(basename "$0") desktop [REMOTE_IP]" \
@@ -263,6 +267,7 @@ pause_menu(){
 show_menu(){
 	clear
 	get_ssh_ip
+	[ -z "$1" ] || echo -e "LliureX has you...\n"
 	cat <<EOF
 *******************************************
 * LLIUREX RDESK MANAGER CONSOLE
@@ -347,6 +352,25 @@ RUSTDESK_ACCESS_STATUS: $RD_STATUS
 RUSTDESK_PASSWORD: $RD_PASSWORD
 RUSTDESK_WINDOW_DETECTED: $RD_WINDOW
 EOF
+}
+
+reset_share_settings() {
+	# clear and forget wayland screen selection choice
+	# new aproach to remove settings ONLY for RustDesk
+	# for x in $(flatpak permissions | awk '{print $2}'); do flatpak permission-remove screencast $x; done
+	# rm -f ~/.local/share/flatpak/db/screencast
+	#
+	RD_CONFIG="$HOME/.config/rustdesk/RustDesk_local.toml"
+	if [ -e "$RD_CONFIG" ] ; then
+		RD_TOKEN="$(sed -n -e "/^\[options\]/,/^\[/{s/^wayland-restore-token[[:space:]]*=[[:space:]]*'\([^']*\)'/\1/p}" "$RD_CONFIG")"
+		if [ "$RD_TOKEN" ] ; then
+			flatpak permission-remove screencast "$RD_TOKEN"
+			echo "Removed RustDesk screencast settings"
+			return 0
+		fi
+	fi
+	echo "Nothing to do"
+	return 0
 }
 
 list_rustdesk_procs(){
@@ -625,7 +649,7 @@ launch_socks_tunnel(){
 		REMOTE_CMD="sudo --preserve-env=SSH_CONNECTION $CMD_BASE enable"
 	fi
 
-	ssh -t -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -D $SOCKS_PORT ${REMOTE_USER}@${REMOTE_IP} "$REMOTE_CMD 2>/dev/null || echo '$CMD_BASE is NOT INSTALLLED in remote host'"
+	ssh -t -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -D $SOCKS_PORT ${REMOTE_USER}@${REMOTE_IP} "$REMOTE_CMD || echo '$CMD_BASE is NOT INSTALLLED in remote host'"
 }
 
 launch_sshuttle_tunnel(){
