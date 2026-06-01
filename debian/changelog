@@ -1,4 +1,4 @@
-lliurex-rdesk (0.1.1) noble; urgency=medium
+lliurex-rdesk (0.1.1) jammy; urgency=medium
 
   * Added client option 'reset-share-settings? to forget wayland screen share selection
   * Updated README and translations
